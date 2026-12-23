@@ -14,6 +14,8 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -33,7 +35,10 @@ class WorkflowTest(unittest.TestCase):
     def test_self_tests_have_their_own_standard_pool_job(self):
         fmt = (ROOT / ".github" / "workflows" / "check-format.yaml").read_text(encoding="utf-8")
         j = fmt[fmt.index("  checks:"):fmt.index("  swift-format:")]
-        self.assertIn("runs-on: ubuntu-latest\n", j)
+        self.assertIn(
+            "runs-on: ${{ inputs.mq-heavy-labels != '' && fromJSON(inputs.mq-heavy-labels) || 'ubuntu-latest' }}\n",
+            j,
+        )
         self.assertIn("local_gate.py --only self-test", j)
 
     def test_fast_gate_formatters_use_job_local_uv_cache(self):
@@ -68,9 +73,18 @@ class GateTest(unittest.TestCase):
         run.assert_called_once()
         self.assertEqual(run.call_args.args[0][-1], gate.SOLDR_SELF_TESTS)
 
-    def test_soldr_tests_skip_without_soldr(self):
-        text = (ROOT / "ci" / gate_soldr_tests()).read_text(encoding="utf-8")
-        self.assertIn('@unittest.skipUnless(shutil.which("soldr")', text)
+    def test_only_optional_probe_skips_without_soldr(self):
+        cmd = [sys.executable, str(ROOT / "ci" / gate_soldr_tests()), "RustSourceProbeTest"]
+        with tempfile.TemporaryDirectory() as empty_path:
+            env = dict(os.environ, PATH=empty_path)
+            env.pop("OBS_GATE_SKIP_SELF_TEST", None)
+            optional = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(optional.returncode, 0, optional.stderr)
+            self.assertIn("skipped=1", optional.stderr)
+            env["OBS_GATE_SKIP_SELF_TEST"] = "1"
+            required = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+            self.assertNotEqual(required.returncode, 0, required.stderr)
+            self.assertIn("FileNotFoundError", required.stderr)
 
     def test_self_test_runs_by_default(self):
         import importlib
