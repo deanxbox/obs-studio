@@ -42,6 +42,8 @@ not get a line.
 
 ## Features
 
+- **Plugin load failure details.** Plugin Manager shows the operating-system loader's failure reason for a third-party plugin when one is available, instead of only a generic error status. *All*, 2026-12-23. Issue [#7270](https://github.com/obs-rust/obs-studio/issues/7270), PR [#7571](https://github.com/obs-rust/obs-studio/pull/7571).
+
 - **[Backdrop sampling](backdrop-sampling.md).** Plugin authors can add background blur or refraction behind an SDR overlay while keeping text and logos sharp. Each sampling overlay costs one copy of the canvas, not a full-canvas render pass. *All*, 2026-12-20. Issues [#7398](https://github.com/obs-rust/obs-studio/issues/7398), [#7451](https://github.com/obs-rust/obs-studio/issues/7451), PR [#7401](https://github.com/obs-rust/obs-studio/pull/7401).
 
 - **Activate the running instance.** Starting OBS again shows the existing window; if it cannot respond, the fallback dialog includes its PID and display when available. `--multi` still launches another instance. *All*. Issue [#7135](https://github.com/obs-rust/obs-studio/issues/7135), PR [#7153](https://github.com/obs-rust/obs-studio/pull/7153).
@@ -1066,12 +1068,13 @@ not get a line.
   loader, and on Linux a failed frame allocation no longer keeps its VA
   surfaces and textures. *All*, pending merge. Issue
   [#2396](https://github.com/obs-rust/obs-studio/issues/2396).
-- **Direct3D 11 starts on NVIDIA GPUs again.** The NV12 check at startup
-  no longer hangs the GPU, so OBS no longer fails with "Failed to
-  initialize video" on GPUs such as the GeForce RTX 3060, and no longer
-  turns NV12 texture output off on drivers that skipped the check's
-  drawing. *Windows*, pending merge. Issue
-  [#7424](https://github.com/obs-rust/obs-studio/issues/7424).
+- **Direct3D 11 starts cleanly on Windows GPUs.** The NV12 check at startup
+  binds its shaders before drawing, cleanly unbinds its temporary vertex
+  buffer and render target before staging or unwind, logs any D3D11
+  device-removed reason on failure, and defers background GPU prefetch until
+  after log initialization. *Windows*, 2026-12-22. Issues
+  [#7424](https://github.com/obs-rust/obs-studio/issues/7424),
+  [#7545](https://github.com/obs-rust/obs-studio/issues/7545).
 
 ### Platforms and packages
 
@@ -3421,6 +3424,12 @@ area.
 
 ### Stability
 
+- **Signed downloads from servers with LF-only headers.** The update and
+  What's New checks no longer read past an empty header line, which aborted
+  OBS builds with standard-library assertions on (common in distribution
+  packages) when a server ended its headers with a bare line feed. Same
+  report upstream as obsproject/obs-studio PR 14366. *All*, pending merge.
+  Issue [#7569](https://github.com/obs-rust/obs-studio/issues/7569).
 - **Showing a Media Source right after switching it to a taller video.** A
   Media Source with "Restart playback when source becomes active" whose
   file changes to a taller video and that is shown at once (for example
