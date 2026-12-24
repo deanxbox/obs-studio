@@ -1534,6 +1534,8 @@ struct obs_source {
 	volatile long audio_filter_max_ns;
 	DARRAY(struct audio_action) audio_actions;
 	float *audio_output_buf[MAX_AUDIO_MIXES][MAX_AUDIO_CHANNELS];
+	/* See obs-source-audio-known-zero.h. */
+	uint8_t audio_output_zero_channels[MAX_AUDIO_MIXES];
 	float *audio_mix_buf[MAX_AUDIO_CHANNELS];
 	struct resample_info sample_info;
 	audio_resampler_t *resampler;
@@ -1709,6 +1711,7 @@ struct obs_source_filter_relationship_fields obs_source_filter_relationship_fiel
 /* Borrowed field addresses only: no Rust mirror of the private source layout,
  * ownership, synchronization, or getter decisions in the C adapter. */
 #include "libobs/obs-source-deinterlace-texture-fields.h"
+#include "libobs/obs-source-audio-known-zero.h"
 
 struct obs_source_deinterlace_fields {
 	/* Atomic storage: os_atomic_load_long(). */
@@ -2786,6 +2789,9 @@ extern bool obs_output_delay_start(obs_output_t *output);
 extern void obs_output_delay_stop(obs_output_t *output);
 extern bool obs_output_actual_start(obs_output_t *output);
 extern void obs_output_actual_stop(obs_output_t *output, bool force, uint64_t ts);
+/* The forced stop obs_shutdown() gives an output still alive before video
+ * and audio stop (#7577). */
+extern void obs_output_shutdown_stop(obs_output_t *output);
 
 extern const struct obs_output_info *find_output(const char *id);
 

@@ -2018,6 +2018,12 @@ area.
   of the mix for a tick it had audio for: the audio tick reads that state
   under the source's audio lock. *All*, 2026-11-08. Issue
   [#4068](https://github.com/obs-rust/obs-studio/issues/4068).
+- A Media Source playing a local file keeps picture and sound together
+  after its playback falls behind for a moment (a busy machine, a slow
+  decode): it goes on from where it is instead of sending the frames it
+  missed all at once, which put the sound up to the length of the stall
+  out of step with the picture. *All*, 2026-12-24. Issue
+  [#7602](https://github.com/obs-rust/obs-studio/issues/7602).
 
 ### Encoding, streaming and recording
 
@@ -2529,6 +2535,10 @@ area.
   freed memory, and Nimo TV no longer crashes if URL-escaping the stream
   key fails. *All*, pending merge. Issue
   [#7539](https://github.com/obs-rust/obs-studio/issues/7539).
+- OBS no longer hangs or crashes on exit when a script or plugin keeps a
+  reference to an active output, such as the replay buffer: outputs still
+  running at exit stop while video and audio still run. *All*, pending
+  merge. Issue [#7577](https://github.com/obs-rust/obs-studio/issues/7577).
 
 ### Sources and filters
 
@@ -4000,6 +4010,12 @@ area.
   cleanly without dereferencing NULL or leaking buffers. *Windows*, pending
   merge. Issues [#7540](https://github.com/obs-rust/obs-studio/issues/7540),
   [#7541](https://github.com/obs-rust/obs-studio/issues/7541).
+- Launching OBS as administrator on Windows (or from another working
+  directory outside `bin\64bit`) no longer fails on startup with
+  `Failed to find locale/en-US.ini`: Windows startup now sets the working
+  directory to the executable's folder and falls back to executable-relative
+  data lookups if the working directory changes later. *Windows*, pending
+  merge. Issue [#7603](https://github.com/obs-rust/obs-studio/issues/7603).
 
 ### Security hardening
 
@@ -4233,10 +4249,18 @@ area.
   [#3491](https://github.com/obs-rust/obs-studio/pull/3491), epic
   [#3283](https://github.com/obs-rust/obs-studio/issues/3283).
 
+- **Silent volume meters look right.** A meter whose source has not made a sound shows its colored bars and one dB scale that follows the size of the mixer. It used to stay black, with old scales piled up after a resize. Tested on Linux; the report was from Windows and is not confirmed there yet. *All platforms*, 2026-12-24. Issue [#7593](https://github.com/obs-rust/obs-studio/issues/7593).
+
 - **Control socket** (#4456): private Unix MCP endpoint, `--mcp-attach` stdio proxy,
   and an in-app frontend module that controls the existing OBS instance.
 
 - **Lighter GPU flame graph.** The live GPU flame graph no longer makes the whole GPU window lay itself out again 10 times per second while its height stays the same, and it does no work while collapsed. Issue [#7456](https://github.com/obs-rust/obs-studio/issues/7456).
+
+- **GPU window keeps your choice and selection.** The GPU status window refreshes once per second. A refresh no longer resets the split-GPU dropdowns while one is open, which could save a different GPU than the one you highlighted, and it no longer clears the text you selected in the log excerpt. *All platforms*, 2026-12-23. Issue [#7456](https://github.com/obs-rust/obs-studio/issues/7456).
+
+- **Lighter GPU window.** The GPU status window no longer builds the rows of its four cards again once per second. It keeps them and sets only the new values. *All platforms*, 2026-12-24. Issue [#7456](https://github.com/obs-rust/obs-studio/issues/7456).
+
+- **Faster project saves.** Saving a scene collection holds up the window for less time: the JSON text of 200 sources takes about a quarter of the time it took. The file is the same, byte for byte. *All platforms*, 2026-12-24. Issue [#7457](https://github.com/obs-rust/obs-studio/issues/7457).
 
 - **Typed control client and probe** (#4457): fluent Rust socket client and
   `ci/vcam_av_sync.py --transport mcp` with automatic fallback when the websocket
@@ -4275,3 +4299,5 @@ area.
 - **Hybrid MP4/MOV recordings finish with less work.** At stop and at a file split, the muxer reserves its final index once and writes it in blocks, and each fragment's header is built once in a buffer that is kept, instead of twice in a new one. The files are the same byte for byte. Issue [#7454](https://github.com/obs-rust/obs-studio/issues/7454).
 - **Animated GIFs decode once and mask-filter uploads only on frame change.** Animated GIFs are decoded once into the frame cache instead of being decoded a second time on the first playback loop; the decoder and compressed file stay alive until free() so the allocation count matches the C. The mask filter uploads the texture only when a frame actually changes, not 60 times a second. Issue [#7452](https://github.com/obs-rust/obs-studio/issues/7452).
 
+
+- **Audio monitoring recovers when the sound server ends its stream.** On Linux and FreeBSD, when PulseAudio or PipeWire ended only the monitoring stream (for example the fallback stream opened after the chosen device was unplugged), monitoring stayed silent until the device came back or was selected again. OBS now opens the stream again with the next audio, at most once per second. *Linux, FreeBSD*, pending merge. Issue [#4753](https://github.com/obs-rust/obs-studio/issues/4753).
